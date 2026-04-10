@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>全球主要城市气温 - 世界地图</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
@@ -13,8 +13,10 @@
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
             background: #06081a;
             min-height: 100vh;
+            min-height: 100dvh;
             color: #fff;
             overflow: hidden;
+            touch-action: none;
         }
 
         .header {
@@ -50,11 +52,11 @@
         .legend-item { display: flex; align-items: center; gap: 4px; }
         .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
 
-        /* Map fills the rest */
         #map-container {
             position: relative;
             width: 100%;
             height: calc(100vh - 100px);
+            height: calc(100dvh - 100px);
         }
 
         #map-svg {
@@ -78,7 +80,6 @@
         .sphere { fill: #080b20; stroke: rgba(255,255,255,0.06); stroke-width: 0.5; }
         .border-mesh { fill: none; stroke: rgba(255,255,255,0.1); stroke-width: 0.3; }
 
-        /* SVG city labels */
         .city-group { cursor: pointer; }
         .city-group:hover .label-bg { fill: rgba(12,16,48,0.97); stroke: rgba(255,255,255,0.3); }
         .city-group:hover .label-text { fill-opacity: 1; }
@@ -100,7 +101,7 @@
             transition: fill 0.2s, stroke 0.2s;
         }
 
-        /* Tooltip (HTML, shown on hover via JS) */
+        /* Desktop tooltip */
         #tooltip {
             position: absolute;
             display: none;
@@ -109,6 +110,7 @@
             border-radius: 10px;
             padding: 12px 16px;
             backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
             white-space: nowrap;
             z-index: 200;
             box-shadow: 0 10px 40px rgba(0,0,0,0.6);
@@ -145,6 +147,7 @@
             border: 1px solid rgba(255,255,255,0.15);
             background: rgba(8,11,32,0.85);
             backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
             color: #fff;
             font-size: 1.2rem;
             cursor: pointer;
@@ -174,10 +177,116 @@
             font-size: 1.1rem;
         }
 
-        @media (max-width: 600px) {
-            .header h1 { font-size: 1.2rem; }
-            .header { padding: 12px 10px 2px; }
+        /* ── Mobile Bottom Sheet ── */
+        #mobile-sheet-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 300;
+            background: rgba(0,0,0,0.4);
+            opacity: 0;
+            transition: opacity 0.25s;
+        }
+        #mobile-sheet-overlay.active { opacity: 1; }
+
+        #mobile-sheet {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 310;
+            background: rgba(12,16,48,0.98);
+            border-top: 1px solid rgba(255,255,255,0.12);
+            border-radius: 20px 20px 0 0;
+            padding: 12px 20px calc(env(safe-area-inset-bottom, 16px) + 16px);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            box-shadow: 0 -10px 50px rgba(0,0,0,0.5);
+            transform: translateY(100%);
+            transition: transform 0.3s cubic-bezier(0.32,0.72,0,1);
+            max-height: 55vh;
+            overflow-y: auto;
+        }
+        #mobile-sheet.active { transform: translateY(0); }
+
+        .sheet-handle {
+            width: 36px; height: 4px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 2px;
+            margin: 0 auto 14px;
+        }
+        .sheet-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+        .sheet-icon { font-size: 2.2rem; line-height: 1; }
+        .sheet-title { font-size: 1.25rem; font-weight: 700; }
+        .sheet-subtitle { font-size: 0.78rem; color: rgba(255,255,255,0.4); margin-top: 2px; }
+        .sheet-temp-row {
+            display: flex;
+            align-items: baseline;
+            gap: 14px;
+            margin: 8px 0;
+        }
+        .sheet-temp { font-size: 2.8rem; font-weight: 800; line-height: 1; }
+        .sheet-hilo { font-size: 0.9rem; color: rgba(255,255,255,0.55); }
+        .sheet-cond {
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.6);
+            margin-bottom: 10px;
+        }
+        .sheet-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .sheet-grid-item {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 12px;
+            padding: 10px 12px;
+        }
+        .sheet-grid-label {
+            font-size: 0.72rem;
+            color: rgba(255,255,255,0.35);
+            margin-bottom: 3px;
+        }
+        .sheet-grid-value {
+            font-size: 1rem;
+            font-weight: 600;
+            color: rgba(255,255,255,0.9);
+        }
+
+        /* ── Mobile Overrides ── */
+        @media (max-width: 768px) {
+            .header { padding: 10px 12px 0; }
+            .header h1 { font-size: 1.15rem; }
+            .header .sub { font-size: 0.68rem; margin-top: 1px; }
+            #map-container { height: calc(100vh - 72px); height: calc(100dvh - 72px); }
+
+            .legend {
+                gap: 8px;
+                padding: 4px 12px 2px;
+                font-size: 0.6rem;
+            }
+            .legend-dot { width: 6px; height: 6px; }
+
+            /* Bigger zoom buttons on mobile */
+            .zoom-controls { bottom: 16px; right: 12px; gap: 8px; }
+            .zoom-btn {
+                width: 46px;
+                height: 46px;
+                border-radius: 14px;
+                font-size: 1.4rem;
+            }
+
             .zoom-hint { display: none; }
+
+            /* Hide desktop tooltip on mobile */
+            #tooltip { display: none !important; }
         }
     </style>
 </head>
@@ -207,9 +316,18 @@
         <div class="zoom-hint">滚轮缩放 · 拖拽平移 · 双击放大</div>
     </div>
 
+    <!-- Mobile bottom sheet -->
+    <div id="mobile-sheet-overlay"></div>
+    <div id="mobile-sheet">
+        <div class="sheet-handle"></div>
+        <div id="sheet-content"></div>
+    </div>
+
 <script>
-// ── City Data ──
-// ── City base data (weather will be fetched from Open-Meteo API) ──
+// ── Responsive helpers ──
+const isMobile = () => window.innerWidth <= 768;
+
+// ── City base data ──
 const cities = [
     { name:"北京",country:"中国",region:"亚洲",lat:39.9,lon:116.4,tz:"Asia/Shanghai"},
     { name:"上海",country:"中国",region:"亚洲",lat:31.2,lon:121.5,tz:"Asia/Shanghai"},
@@ -266,7 +384,7 @@ function wmoToCondition(code) {
     return map[code] || ["未知","❓"];
 }
 
-// ── Fetch real weather from Open-Meteo (free, no API key) ──
+// ── Fetch real weather from Open-Meteo ──
 async function fetchWeather() {
     const lats = cities.map(c => c.lat).join(',');
     const lons = cities.map(c => c.lon).join(',');
@@ -276,7 +394,6 @@ async function fetchWeather() {
     try {
         const res = await fetch(url);
         const data = await res.json();
-        // Open-Meteo returns an array when multiple coords are given
         const results = Array.isArray(data) ? data : [data];
         results.forEach((r, i) => {
             if (!r.current) return;
@@ -292,7 +409,6 @@ async function fetchWeather() {
         document.getElementById('dataSource').textContent = '数据来源: Open-Meteo API (实时)';
     } catch(e) {
         console.warn('API fetch failed, using fallback data', e);
-        // Fallback: generate plausible defaults
         cities.forEach(c => {
             if (c.temp === undefined) {
                 const base = Math.round(25 - Math.abs(c.lat) * 0.5 + (Math.random()-0.5)*6);
@@ -324,6 +440,69 @@ function isNight(tz) {
     return h < 6 || h >= 20;
 }
 
+// ── Mobile Bottom Sheet ──
+const sheetOverlay = document.getElementById('mobile-sheet-overlay');
+const sheet = document.getElementById('mobile-sheet');
+const sheetContent = document.getElementById('sheet-content');
+
+function showMobileSheet(d) {
+    const color = getTempColor(d.temp);
+    const night = isNight(d.tz);
+    const time = getLocalTime(d.tz);
+    sheetContent.innerHTML = `
+        <div class="sheet-header">
+            <div class="sheet-icon">${d.icon}</div>
+            <div>
+                <div class="sheet-title">${d.name}</div>
+                <div class="sheet-subtitle">${d.country} · ${d.region}</div>
+            </div>
+        </div>
+        <div class="sheet-temp-row">
+            <div class="sheet-temp" style="color:${color}">${d.temp > 0 ? '+' : ''}${d.temp}°C</div>
+            <div class="sheet-hilo">
+                <span style="color:#ff8a65">▲ ${d.high}°</span>&nbsp;
+                <span style="color:#64b5f6">▼ ${d.low}°</span>
+            </div>
+        </div>
+        <div class="sheet-cond">${d.condition}</div>
+        <div class="sheet-grid">
+            <div class="sheet-grid-item">
+                <div class="sheet-grid-label">💧 湿度</div>
+                <div class="sheet-grid-value">${d.humidity}%</div>
+            </div>
+            <div class="sheet-grid-item">
+                <div class="sheet-grid-label">🌬️ 风速</div>
+                <div class="sheet-grid-value">${d.wind} m/s</div>
+            </div>
+            <div class="sheet-grid-item">
+                <div class="sheet-grid-label">🕐 当地时间</div>
+                <div class="sheet-grid-value">${time}</div>
+            </div>
+            <div class="sheet-grid-item">
+                <div class="sheet-grid-label">${night ? '🌙' : '☀️'} 日夜</div>
+                <div class="sheet-grid-value">${night ? '夜晚' : '白天'}</div>
+            </div>
+        </div>`;
+
+    sheetOverlay.style.display = 'block';
+    sheet.style.display = 'block';
+    requestAnimationFrame(() => {
+        sheetOverlay.classList.add('active');
+        sheet.classList.add('active');
+    });
+}
+
+function hideMobileSheet() {
+    sheetOverlay.classList.remove('active');
+    sheet.classList.remove('active');
+    setTimeout(() => {
+        sheetOverlay.style.display = 'none';
+        sheet.style.display = 'none';
+    }, 300);
+}
+
+sheetOverlay.addEventListener('click', hideMobileSheet);
+
 // ── D3 Map Setup ──
 const container = document.getElementById('map-container');
 const W = 1500, H = 750;
@@ -340,7 +519,6 @@ const svg = d3.select('#map-container')
     .attr('viewBox', `0 0 ${W} ${H}`)
     .attr('preserveAspectRatio', 'xMidYMid meet');
 
-// Main group that receives zoom transform
 const g = svg.append('g').attr('id', 'zoomGroup');
 
 // ── Zoom Behavior ──
@@ -348,13 +526,11 @@ const zoom = d3.zoom()
     .scaleExtent([1, 12])
     .on('zoom', (event) => {
         g.attr('transform', event.transform);
-        // Scale labels inversely so they stay readable
         const k = event.transform.k;
         g.selectAll('.city-group').attr('transform', d => {
             const [x, y] = projection([d.lon, d.lat]);
             return `translate(${x},${y}) scale(${1/k})`;
         });
-        // Scale stroke widths
         g.selectAll('.country-path').attr('stroke-width', 0.4 / k);
         g.selectAll('.border-mesh').attr('stroke-width', 0.3 / k);
         g.selectAll('.graticule').attr('stroke-width', 0.3 / k);
@@ -374,28 +550,15 @@ document.getElementById('zoomReset').addEventListener('click', () => {
     svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity);
 });
 
-// Background
-g.append('path')
-    .datum({ type: 'Sphere' })
-    .attr('d', path)
-    .attr('class', 'sphere');
-
-// Graticule
-g.append('path')
-    .datum(d3.geoGraticule().step([30, 30]))
-    .attr('d', path)
-    .attr('class', 'graticule');
-
-// Equator
+// Background, graticule, equator
+g.append('path').datum({ type: 'Sphere' }).attr('d', path).attr('class', 'sphere');
+g.append('path').datum(d3.geoGraticule().step([30, 30])).attr('d', path).attr('class', 'graticule');
 g.append('path')
     .datum({ type: "LineString", coordinates: d3.range(-180, 181, 1).map(lon => [lon, 0]) })
-    .attr('d', path)
-    .attr('class', 'equator');
+    .attr('d', path).attr('class', 'equator');
 
-// Tooltip element
 const tooltip = document.getElementById('tooltip');
 
-// Load world data + weather data in parallel
 const WORLD_URL = 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json';
 
 Promise.all([d3.json(WORLD_URL), fetchWeather()]).then(([world]) => {
@@ -414,7 +577,11 @@ Promise.all([d3.json(WORLD_URL), fetchWeather()]).then(([world]) => {
         .attr('class', 'border-mesh')
         .attr('d', path);
 
-    // ── City Markers (all SVG) ──
+    // ── City Markers ──
+    const mobile = isMobile();
+    const markerR = mobile ? 6 : 4.5;
+    const pulseR = mobile ? 7 : 5;
+
     const cityGroups = g.selectAll('.city-group')
         .data(cities)
         .enter().append('g')
@@ -422,8 +589,12 @@ Promise.all([d3.json(WORLD_URL), fetchWeather()]).then(([world]) => {
         .attr('transform', d => {
             const [x, y] = projection([d.lon, d.lat]);
             return `translate(${x},${y})`;
-        })
+        });
+
+    // Desktop: mouse events for tooltip
+    cityGroups
         .on('mouseenter', function(event, d) {
+            if (isMobile()) return;
             const color = getTempColor(d.temp);
             const night = isNight(d.tz);
             const time = getLocalTime(d.tz);
@@ -442,10 +613,10 @@ Promise.all([d3.json(WORLD_URL), fetchWeather()]).then(([world]) => {
             tooltip.style.display = 'block';
         })
         .on('mousemove', function(event) {
+            if (isMobile()) return;
             const rect = container.getBoundingClientRect();
             let x = event.clientX - rect.left + 16;
             let y = event.clientY - rect.top - 10;
-            // Keep tooltip in view
             const tw = tooltip.offsetWidth;
             const th = tooltip.offsetHeight;
             if (x + tw > rect.width - 10) x = event.clientX - rect.left - tw - 16;
@@ -456,80 +627,104 @@ Promise.all([d3.json(WORLD_URL), fetchWeather()]).then(([world]) => {
         })
         .on('mouseleave', () => { tooltip.style.display = 'none'; });
 
+    // Mobile: tap to show bottom sheet
+    cityGroups.on('click', function(event, d) {
+        if (!isMobile()) return;
+        event.stopPropagation();
+        showMobileSheet(d);
+    });
+
     // Pulse ring
     cityGroups.append('circle')
         .attr('class', 'pulse-ring')
-        .attr('cx', 0).attr('cy', 0).attr('r', 5)
+        .attr('cx', 0).attr('cy', 0).attr('r', pulseR)
         .attr('fill', 'none')
         .attr('stroke', d => getTempColor(d.temp))
         .attr('stroke-width', 1.5)
         .attr('opacity', 0.4);
 
-    // Dot
+    // Main dot (bigger on mobile for easier tapping)
     cityGroups.append('circle')
         .attr('class', 'marker-circle')
-        .attr('cx', 0).attr('cy', 0).attr('r', 4.5)
+        .attr('cx', 0).attr('cy', 0).attr('r', markerR)
         .attr('fill', d => getTempColor(d.temp))
-        .attr('stroke', '#fff').attr('stroke-width', 0.6)
+        .attr('stroke', '#fff').attr('stroke-width', mobile ? 1 : 0.6)
         .style('filter', d => `drop-shadow(0 0 4px ${getTempColor(d.temp)})`);
 
-    // Label background (taller to fit high/low row)
-    cityGroups.append('rect')
-        .attr('class', 'label-bg')
-        .attr('x', -40).attr('y', 8)
-        .attr('width', 80).attr('height', 56)
-        .attr('fill', 'rgba(8,11,32,0.88)')
-        .attr('stroke', 'rgba(255,255,255,0.1)')
-        .attr('stroke-width', 0.5)
-        .attr('rx', 5).attr('ry', 5);
+    // Invisible larger hit area on mobile for easier tapping
+    if (mobile) {
+        cityGroups.append('circle')
+            .attr('cx', 0).attr('cy', 0).attr('r', 18)
+            .attr('fill', 'transparent')
+            .attr('stroke', 'none');
+    }
 
-    // Top colored border on label
-    cityGroups.append('line')
-        .attr('x1', -40).attr('x2', 40)
-        .attr('y1', 8).attr('y2', 8)
-        .attr('stroke', d => getTempColor(d.temp))
-        .attr('stroke-width', 2)
-        .attr('stroke-linecap', 'round')
-        .attr('opacity', 0.6);
+    // On mobile: show only city name + temp as a tiny label (no card bg)
+    if (mobile) {
+        cityGroups.append('text')
+            .attr('x', 0).attr('y', -12)
+            .attr('text-anchor', 'middle')
+            .attr('fill', d => getTempColor(d.temp))
+            .attr('font-size', 8).attr('font-weight', 700)
+            .attr('paint-order', 'stroke')
+            .attr('stroke', '#06081a').attr('stroke-width', 2.5)
+            .text(d => `${d.temp}°`);
+    } else {
+        // Desktop: full label card
+        cityGroups.append('rect')
+            .attr('class', 'label-bg')
+            .attr('x', -40).attr('y', 8)
+            .attr('width', 80).attr('height', 56)
+            .attr('fill', 'rgba(8,11,32,0.88)')
+            .attr('stroke', 'rgba(255,255,255,0.1)')
+            .attr('stroke-width', 0.5)
+            .attr('rx', 5).attr('ry', 5);
 
-    // City name
-    cityGroups.append('text')
-        .attr('class', 'label-text')
-        .attr('x', 0).attr('y', 22)
-        .attr('text-anchor', 'middle')
-        .attr('fill', '#fff').attr('fill-opacity', 0.9)
-        .attr('font-size', 9).attr('font-weight', 600)
-        .text(d => d.name);
+        cityGroups.append('line')
+            .attr('x1', -40).attr('x2', 40)
+            .attr('y1', 8).attr('y2', 8)
+            .attr('stroke', d => getTempColor(d.temp))
+            .attr('stroke-width', 2)
+            .attr('stroke-linecap', 'round')
+            .attr('opacity', 0.6);
 
-    // Temperature (current)
-    cityGroups.append('text')
-        .attr('x', 0).attr('y', 36)
-        .attr('text-anchor', 'middle')
-        .attr('fill', d => getTempColor(d.temp))
-        .attr('font-size', 12).attr('font-weight', 700)
-        .text(d => `${d.icon} ${d.temp > 0 ? '+' : ''}${d.temp}°`);
+        cityGroups.append('text')
+            .attr('class', 'label-text')
+            .attr('x', 0).attr('y', 22)
+            .attr('text-anchor', 'middle')
+            .attr('fill', '#fff').attr('fill-opacity', 0.9)
+            .attr('font-size', 9).attr('font-weight', 600)
+            .text(d => d.name);
 
-    // High / Low temps
-    cityGroups.append('text')
-        .attr('x', 0).attr('y', 47)
-        .attr('text-anchor', 'middle')
-        .attr('font-size', 7.5)
-        .attr('fill', 'rgba(255,255,255,0.45)')
-        .html(d => `<tspan fill="#ff8a65">▲${d.high}°</tspan> <tspan fill="#64b5f6">▼${d.low}°</tspan>`);
+        cityGroups.append('text')
+            .attr('x', 0).attr('y', 36)
+            .attr('text-anchor', 'middle')
+            .attr('fill', d => getTempColor(d.temp))
+            .attr('font-size', 12).attr('font-weight', 700)
+            .text(d => `${d.icon} ${d.temp > 0 ? '+' : ''}${d.temp}°`);
 
-    // Local time
-    cityGroups.append('text')
-        .attr('class', 'time-label')
-        .attr('x', 0).attr('y', 59)
-        .attr('text-anchor', 'middle')
-        .attr('fill', 'rgba(255,255,255,0.4)')
-        .attr('font-size', 7.5)
-        .text(d => `${isNight(d.tz) ? '🌙' : '☀️'} ${getLocalTime(d.tz)}`);
+        cityGroups.append('text')
+            .attr('x', 0).attr('y', 47)
+            .attr('text-anchor', 'middle')
+            .attr('font-size', 7.5)
+            .attr('fill', 'rgba(255,255,255,0.45)')
+            .html(d => `<tspan fill="#ff8a65">▲${d.high}°</tspan> <tspan fill="#64b5f6">▼${d.low}°</tspan>`);
+
+        cityGroups.append('text')
+            .attr('class', 'time-label')
+            .attr('x', 0).attr('y', 59)
+            .attr('text-anchor', 'middle')
+            .attr('fill', 'rgba(255,255,255,0.4)')
+            .attr('font-size', 7.5)
+            .text(d => `${isNight(d.tz) ? '🌙' : '☀️'} ${getLocalTime(d.tz)}`);
+    }
 
     // ── Clock update ──
     function updateClocks() {
-        cityGroups.selectAll('.time-label')
-            .text(d => `${isNight(d.tz) ? '🌙' : '☀️'} ${getLocalTime(d.tz)}`);
+        if (!isMobile()) {
+            cityGroups.selectAll('.time-label')
+                .text(d => `${isNight(d.tz) ? '🌙' : '☀️'} ${getLocalTime(d.tz)}`);
+        }
 
         const now = new Date();
         document.getElementById('clock').textContent =
